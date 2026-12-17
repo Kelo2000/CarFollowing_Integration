@@ -103,7 +103,6 @@ results/          generated data (.npz files and quick/ are git-ignored)
 figures/          generated vector figures (.pdf)
 tables/           generated tables (.csv)
 slides/           talk slides (Beamer)
-docs/report.md    project notebook: methods, decisions and all results
 docs/proposal/    submitted project proposal
 docs/final/       final report (LaTeX)
 ```

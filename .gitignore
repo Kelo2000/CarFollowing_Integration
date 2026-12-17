@@ -32,5 +32,5 @@ results/**/*.npz
 results/quick/
 figures/quick/
 tables/quick/
-docs/
+docs/report.md
 CLAUDE.md
