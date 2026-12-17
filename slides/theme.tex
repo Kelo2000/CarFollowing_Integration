@@ -1,0 +1,66 @@
+% ---------------------------------------------------------------
+% theme.tex: ALL colours, fonts, frame-title and title-page styling
+% ---------------------------------------------------------------
+\definecolor{nyuviolet}{HTML}{57068C}
+\definecolor{nyulight}{HTML}{EEE6F3}   % light violet tint for block bodies
+\definecolor{footgrey}{HTML}{8A8A8A}
+
+\usefonttheme[onlymath]{serif}         % sans text, Computer Modern math
+\setbeamertemplate{navigation symbols}{}
+\setbeamersize{text margin left=0.6cm,text margin right=0.6cm}  % body lines up with the title text
+
+% ---- general colours ----
+\setbeamercolor{normal text}{fg=black,bg=white}
+\setbeamercolor{alerted text}{fg=nyuviolet}
+\setbeamerfont{alerted text}{series=\bfseries}
+\setbeamercolor{structure}{fg=nyuviolet}
+
+% ---- bullets: violet squares ----
+\setbeamertemplate{itemize items}[square]
+\setbeamertemplate{enumerate items}[default]
+\setbeamercolor{itemize item}{fg=nyuviolet}
+\setbeamercolor{itemize subitem}{fg=nyuviolet}
+
+% ---- frame title: full-width violet bar, white bold text ----
+\setbeamercolor{frametitle}{bg=nyuviolet,fg=white}
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip
+  \begin{beamercolorbox}[wd=\paperwidth,ht=4.2ex,dp=1.8ex,leftskip=0.6cm,rightskip=0.6cm]{frametitle}%
+    \usebeamerfont{frametitle}\insertframetitle
+  \end{beamercolorbox}%
+  \vspace{0.15cm}%
+}
+
+% ---- footer: "n / total" bottom right, grey ----
+\setbeamercolor{footline}{fg=footgrey}
+\setbeamerfont{footline}{size=\footnotesize}
+\setbeamertemplate{footline}{%
+  \hfill\usebeamercolor[fg]{footline}\usebeamerfont{footline}%
+  \insertframenumber\,/\,\inserttotalframenumber\hspace{0.5cm}\vspace{0.3cm}}
+
+% ---- blocks: violet title bar, light violet body ----
+\setbeamertemplate{blocks}[rounded][shadow=false]
+\setbeamercolor{block title}{bg=nyuviolet,fg=white}
+\setbeamercolor{block body}{bg=nyulight,fg=black}
+\setbeamerfont{block title}{series=\bfseries}
+
+% ---- title page: violet band with the title, details below in black ----
+\setbeamertemplate{title page}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[nyuviolet] (current page.north west) rectangle ([yshift=-5.2cm]current page.north east);
+    \node[anchor=west,text width=13.6cm,text=white,font=\LARGE\bfseries,align=left]
+      at ([xshift=1.2cm,yshift=-2.6cm]current page.north west) {\hyphenpenalty=10000\relax\inserttitle\par};  % \par: no hyphenation in the title
+    \node[anchor=north west,text width=13.6cm,text=black,align=left]
+      at ([xshift=1.2cm,yshift=-6.0cm]current page.north west)
+      {{\Large\bfseries\insertauthor}\\[0.25cm]{\large\insertinstitute}\\[0.15cm]{\large\insertdate}};
+  \end{tikzpicture}%
+}
+
+% ---- section divider: full violet slide, large white section name ----
+\AtBeginSection{%
+  {\setbeamercolor{background canvas}{bg=nyuviolet}%
+   \begin{frame}[plain,noframenumbering]
+     \vfill\centering{\color{white}\fontsize{32}{38}\selectfont\bfseries\insertsectionhead}\vfill
+   \end{frame}}%
+}

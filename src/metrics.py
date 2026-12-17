@@ -1,53 +1,33 @@
-"""Error and traffic metrics (placeholder, M0).
+"""Error and cost metrics computed from saved trajectories.
 
-Purpose
--------
-Turn trajectories into the numbers shown in the report: accuracy (error vs
-reference) and traffic behaviour (disturbance amplitude, minimum gaps, gap
-violations).
+Inputs are arrays of shape (n_obs, N+1) at the common observation times (column 0 = leader).
 
-What it will contain
---------------------
-- Speed error vs the reference at the common observation times. Exact
-  definition (which norm, which vehicles, which times) fixed in M4.
-- Disturbance amplitude per vehicle: ``A_i = max_t |v_i(t) - v_eq|``,
-  where ``v_eq`` is the initial equilibrium speed.
-- Minimum gap per vehicle over the run, and its error vs the reference.
-- Count of gap violations (gap <= 0).
+    speed error      e_i = mean_t |v_i(t) - v_i^ref(t)|,  E_v = max_i e_i                 [m/s]
+    cost             acc_evals / (N * t_end)  = evaluations per follower per second    [1/s]
+                     (explicit methods: 1/h, 1/h, 2/h, 4/h for euler, ballistic, heun, rk4)
+    observed order   p_k = log(E_v(h_k) / E_v(h_{k+1})) / log(h_k / h_{k+1})           [-]
+(The minimum gap per follower is tracked at every time step inside ``simulate``.)
 
-Inputs / outputs (SI units)
----------------------------
-- inputs: arrays ``x`` [m] and ``v`` [m/s] of shape (n_obs, N+1) for a
-  run and for the reference; vehicle length ``L`` [m]; ``v_eq`` [m/s].
-- outputs: speed error [m/s], amplitudes ``A_i`` [m/s] (length N),
-  minimum gaps [m] (length N), minimum-gap errors [m] (length N),
-  number of gap violations [-].
+A failed run has NaN rows after the failure, so its errors are NaN (shown as gaps in plots).
 
-Dependencies
-------------
-Uses nothing (CLAUDE.md, section 5). Works on plain NumPy arrays only.
+Dependencies: none.
 """
+import numpy as np
 
-# TODO: speed_error(v, v_ref)
-#         takes: speeds of a run and of the reference at the same observation times [m/s]
-#         returns: one error number [m/s]; exact definition fixed in M4
-#
-# TODO: disturbance_amplitude(v, v_eq)
-#         takes: speeds [m/s], equilibrium speed v_eq [m/s]
-#         returns: A_i = max over t of |v_i(t) - v_eq| for each follower [m/s]
-#
-# TODO: gaps(x, L)
-#         takes: positions [m], vehicle length [m]
-#         returns: gaps s_i = x[i-1] - x[i] - L for each follower at each time [m]
-#
-# TODO: min_gap(x, L)
-#         takes: positions [m], vehicle length [m]
-#         returns: minimum gap over time for each follower [m]
-#
-# TODO: min_gap_error(x, x_ref, L)
-#         takes: positions of a run and of the reference [m], vehicle length [m]
-#         returns: min-gap difference vs reference for each follower [m]
-#
-# TODO: count_gap_violations(x, L)
-#         takes: positions [m], vehicle length [m]
-#         returns: number of (vehicle, time) entries with gap <= 0 [-]
+
+def speed_error(v, v_ref):
+    """Return the per-follower mean absolute speed error [m/s] and E_v, its maximum over followers."""
+    per_vehicle = np.mean(np.abs(v[:, 1:] - v_ref[:, 1:]), axis=0)
+    return per_vehicle, float(np.max(per_vehicle))
+
+
+def cost(acc_evals, n_followers, t_end):
+    """Return IDM acceleration evaluations per follower per simulated second [1/s]."""
+    return acc_evals / (n_followers * t_end)
+
+
+def observed_order(h, err):
+    """Return the observed orders between successive step sizes (slopes of log err vs log h)."""
+    h, err = np.asarray(h, float), np.asarray(err, float)
+    return np.diff(np.log(err)) / np.diff(np.log(h))
+

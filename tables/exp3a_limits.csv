@@ -1,0 +1,11 @@
+param_set,method,v_eq,h_pred,h_obs,rel_diff
+baseline,euler,1.0,1.9082,1.9059,-0.0012
+baseline,ballistic,1.0,1.8341,1.8346,+0.0002
+baseline,euler,2.0,2.3166,2.3138,-0.0012
+baseline,ballistic,2.0,2.1584,2.1589,+0.0002
+baseline,euler,5.0,3.5455,3.5503,+0.0013
+baseline,ballistic,5.0,2.6825,2.6832,+0.0002
+baseline,euler,10.0,5.6600,5.6510,-0.0016
+baseline,ballistic,10.0,3.0600,3.0653,+0.0017
+baseline,euler,15.0,4.6917,4.6946,+0.0006
+baseline,ballistic,15.0,3.3327,3.3384,+0.0017

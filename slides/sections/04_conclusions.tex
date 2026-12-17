@@ -1,0 +1,29 @@
+\section{Conclusions}
+
+% --- Slide 18: Conclusions ---
+\begin{frame}{Conclusions}
+  \begin{block}{Accuracy}
+    On smooth motion every method shows its predicted order
+    (1, 1, 2, 4, 1). Stop events add a first-order error that limits high-order
+    methods such as RK4.
+  \end{block}
+  \begin{block}{Stability: explicit vs implicit}
+    Explicit: stable only below $\hmax$, predicted from $J$ (cut-in test: within \cutinErr\%).\\
+    Implicit (backward Euler): stable at every step, at a Newton cost; but stable $\neq$ accurate.
+  \end{block}
+  \begin{block}{Takeaway: choosing $\h$}
+    Take the largest $\h$ that is below $\hmax$ (stable) and keeps the error $\Ev$
+    under a chosen tolerance (accurate enough): the fastest simulation we can trust.
+  \end{block}
+  Future work: test the prediction in a platoon of many cars.
+\end{frame}
+
+% --- Slide 19: References ---
+\begin{frame}{References}
+  \begin{enumerate}
+    \item[{[1]}] M.~Treiber, V.~Kanagaraj. Comparing numerical integration schemes for time-continuous car-following models. \emph{Physica A} 419 (2015) 183--195.
+    \item[{[2]}] E.~Hairer, G.~Wanner. \emph{Solving Ordinary Differential Equations II: Stiff and Differential-Algebraic Problems}, 2nd ed. Springer, 1996.
+  \end{enumerate}
+  \vspace{0.6cm}
+  \textbf{Code:} \url{\repoURL}
+\end{frame}

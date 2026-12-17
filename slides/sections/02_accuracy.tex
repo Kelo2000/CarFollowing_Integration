@@ -1,0 +1,214 @@
+\section{Accuracy}
+
+% --- Slide 5: Local error, forward vs backward Euler ---
+\begin{frame}{Local error: forward vs backward Euler}
+  \centering
+  Exact (Taylor): \ $\boxed{v(t+\h) = v + \h\, v' + \tfrac{1}{2}\h^2\, v'' + O(\h^3)}$
+  \vspace{0.25cm}
+  \raggedright
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.47\textwidth}
+      \alert{forward Euler}: uses the slope at $t$, $f^n = v'$
+      \[
+        \begin{aligned}
+          v^{n+1} &= v + \h\, v' \\
+          v(t+\h) - v^{n+1} &= \tfrac{1}{2}\h^2\, v'' + O(\h^3)
+        \end{aligned}
+      \]
+    \end{column}
+    \begin{column}{0.51\textwidth}
+      \alert{backward Euler}: uses the slope at $t+\h$,\\
+      $f^{n+1} = v' + \h\, v'' + O(\h^2)$
+      \[
+        \begin{aligned}
+          v^{n+1} &= v + \h f^{n+1} \\
+                  &= v + \h\, v' + \h^2 v'' + O(\h^3) \\
+          v(t+\h) - v^{n+1} &= -\tfrac{1}{2}\h^2\, v'' + O(\h^3)
+        \end{aligned}
+      \]
+    \end{column}
+  \end{columns}
+  \vspace{0.2cm}
+  \begin{block}{Both: local error $O(\h^2)$}
+    The $\h^2$ coefficient is $0$ or $1$ instead of $\tfrac{1}{2}$: same size, opposite sign.
+  \end{block}
+\end{frame}
+
+% --- Slide 6: Heun and RK4, and from local to global error ---
+\begin{frame}{Heun and RK4, and from local to global error}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.5\textwidth}
+      \alert{Heun}: average the slopes at $t$ and at a forward Euler prediction
+      \[
+        \begin{aligned}
+          f_{\mathrm{pred}} &= v' + \h\, v'' + O(\h^2) \\
+          v^{n+1} &= v + \tfrac{\h}{2}\bigl[f^n + f_{\mathrm{pred}}\bigr] \\
+                  &= v + \h\, v' + \tfrac{1}{2}\h^2\, v'' + O(\h^3)
+        \end{aligned}
+      \]
+      Matches Taylor through $\h^2$: local error $O(\h^3)$.
+
+      \alert{RK4}: matches Taylor through $\h^4$: local error $O(\h^5)$.
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \alert{Global error}: a run of length $D$ takes $D/\h$ steps, each adds a local error
+
+      \smallskip
+      {\centering $\dfrac{D}{\h} \times O(\h^{p+1}) = O(\h^{p})$\par}
+      \begin{itemize}
+        \item Forward, backward Euler: $O(\h^2) \to O(\h)$.
+        \item Heun: $O(\h^3) \to O(\h^2)$.
+        \item RK4: $O(\h^5) \to O(\h^4)$.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \begin{block}{Order $p$}
+    Halving $\h$ divides the global error by $2^p$.
+  \end{block}
+\end{frame}
+
+% --- Slide 7: Expected orders ---
+\begin{frame}{Expected orders}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.52\textwidth}
+      \centering
+      \begin{tabular}{@{}lcc@{}}
+        \toprule
+        method & order $p$ & halving $\h$: error $\div$ \\
+        \midrule
+        forward Euler  & 1 & 2 \\
+        ballistic      & 1 & 2 \\
+        Heun           & 2 & 4 \\
+        RK4            & 4 & 16 \\
+        backward Euler & 1 & 2 \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{itemize}
+        \item Ballistic: same speed update as forward Euler, so order 1.
+        \item RK4 is order 4 (stated, not derived here).
+        \item On a log-log plot: slope $= p$.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vspace{0.5cm}
+  \begin{block}{Implicit is not more accurate}
+    Backward Euler is first order, like forward Euler.
+  \end{block}
+\end{frame}
+
+% --- Slide 8: Experiment 1 setup ---
+\begin{frame}{Experiment 1: convergence and cost}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.6\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{leader_profiles}\\
+      \textbf{Two leaders: a smooth dip, and a stop and restart.}
+    \end{column}
+    \begin{column}{0.38\textwidth}
+      \begin{itemize}
+        \item \Nfollow\ followers, \Tend\ s.
+        \item $\h = 0.8, 0.4, \ldots, 0.025$ s.
+        \item Reference: RK4 with $\hrefstep \ll \h$, checked by halving $\hrefstep$.
+        \item Measured difference $=$ true error $+$ reference error.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \[
+    e_i = \frac{1}{K}\sum_{k} \bigl|v_i(t_k) - v_i^{\mathrm{ref}}(t_k)\bigr|, \qquad \Ev = \max_i e_i
+  \]
+\end{frame}
+
+% --- Slide 9: Results: convergence ---
+\begin{frame}{Results: convergence}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.6\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{exp1_error_vs_step}
+    \end{column}
+    \begin{column}{0.4\textwidth}
+      \centering
+      Observed order $p$\\[0.1cm]
+      ($\h = 0.05 \to 0.025$ s)\\[0.2cm]
+      \setlength{\tabcolsep}{2pt}
+      \begin{tabular}{@{}lccc@{}}
+        \toprule
+        method & theory & smooth & brake \\
+        \midrule
+        forward Euler  & 1 & \ordEulerSmooth     & \ordEulerBrake \\
+        ballistic      & 1 & \ordBallisticSmooth & \ordBallisticBrake \\
+        Heun           & 2 & \ordHeunSmooth      & \ordHeunBrake \\
+        RK4            & 4 & \ordRKSmooth        & \alert{\ordRKBrake} \\
+        backward Euler & 1 & \ordBESmooth        & \ordBEBrake \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+  \end{columns}
+  \vspace{0.35cm}
+  \centering
+  \textbf{Every method reaches its expected order, except RK4 on brake-stop.}
+\end{frame}
+
+% --- Slide 10: Why RK4 drops on brake-stop ---
+\begin{frame}{Why only RK4 drops on brake-stop}
+  \[
+    \Ev(\h) \approx \underbrace{C\,\h^{p}}_{\text{method}} + \underbrace{K\,\h}_{\text{stop events}}
+  \]
+  \begin{itemize}
+    \item Stop events (leader's acceleration jumps, clamp at $v = 0$) add a first-order term $K\h$ to every method.
+    \item First-order methods: $K\h$ has their own order, so nothing changes.
+    \item Heun: $C\h^2$ still dominates at the tested steps (order \ordHeunBrakeLo--\ordHeunBrakeHi).
+    \item RK4: $C\h^4$ is so small that $K\h$ dominates (order \ordRKBrakeLo--\ordRKBrakeHi).
+  \end{itemize}
+  \begin{block}{Weakest link}
+    The least smooth part of the problem limits the most accurate method.
+  \end{block}
+\end{frame}
+
+% --- Slide 10b: Measuring cost ---
+\begin{frame}{Measuring cost}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.55\textwidth}
+      \centering
+      \begin{tabular}{@{}lcc@{}}
+        \toprule
+        method & type & evaluations/step \\
+        \midrule
+        forward Euler  & explicit & 1 \\
+        ballistic      & explicit & 1 \\
+        Heun           & explicit & 2 \\
+        RK4            & explicit & 4 \\
+        backward Euler & implicit & 1 + Newton iterations \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \begin{itemize}
+        \item One evaluation $=$ one IDM acceleration $f$ for one car.
+        \item Cost $=$ evaluations per follower per simulated second $=$ (evaluations per step)$/\h$.
+        \item Explicit: all cars in parallel. Implicit: front to back.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% --- Slide 11: Results: cost ---
+\begin{frame}{Results: cost}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.64\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{exp1_error_vs_cost}
+    \end{column}
+    \begin{column}{0.34\textwidth}
+      \begin{itemize}
+        \item $x$: acceleration evaluations per follower per second.
+        \item $y$: speed error $\Ev$.
+        \item \alert{Lower left is better.}
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vspace{0.3cm}
+  \centering
+  \textbf{RK4 is cheapest on smooth; backward Euler costs most. Why use it? Stability.}
+\end{frame}

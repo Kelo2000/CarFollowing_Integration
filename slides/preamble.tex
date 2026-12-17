@@ -1,0 +1,128 @@
+% ---------------------------------------------------------------
+% preamble.tex: packages, notation macros, result numbers
+% ---------------------------------------------------------------
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usepackage{appendixnumberbeamer}   % backup slides do not count in "n / total"
+
+\graphicspath{{figures/}}
+
+% ---------------- Notation (use these everywhere) ----------------
+\newcommand{\h}{h}                          % step size
+\newcommand{\hmax}{h_{\max}}                % largest stable step
+\newcommand{\hrefstep}{h_{\mathrm{ref}}}    % reference step (not \href: hyperref uses it)
+\newcommand{\seq}{s_{\mathrm{eq}}}          % equilibrium gap
+\newcommand{\veq}{v_{\mathrm{eq}}}          % equilibrium speed
+\newcommand{\dv}{\Delta v}                  % speed difference v_i - v_{i-1}
+\newcommand{\fs}{f_s}                       % df/ds at equilibrium
+\newcommand{\fv}{f_v}                       % df/dv at equilibrium
+\newcommand{\fdv}{f_{\Delta v}}             % df/d(Delta v) at equilibrium
+\newcommand{\Ev}{E_v}                       % speed error metric
+
+% \placeholder{height}{what goes here}: red-marked empty box for a figure still to come
+\newcommand{\placeholder}[2]{\fbox{\parbox[c][#1][c]{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}%
+  {\centering\textcolor{red}{PLACEHOLDER}\\#2}}}
+
+% ---------------- Result numbers (update here only) ----------------
+% Experiment 1 observed orders, from tables/exp1_orders.csv
+% (column "0.05->0.025": order from the two finest steps, h = 0.05 and 0.025 s)
+\newcommand{\ordEulerSmooth}{1.02}
+\newcommand{\ordBallisticSmooth}{1.01}
+\newcommand{\ordHeunSmooth}{2.00}
+\newcommand{\ordRKSmooth}{4.01}
+\newcommand{\ordBESmooth}{0.98}
+\newcommand{\ordEulerBrake}{1.01}
+\newcommand{\ordBallisticBrake}{1.00}
+\newcommand{\ordHeunBrake}{1.96}
+\newcommand{\ordRKBrake}{1.30}
+\newcommand{\ordBEBrake}{0.99}
+% RK4 brake-stop, smallest and largest order over the four finest step pairs
+% (0.4->0.2 ... 0.05->0.025), from tables/exp1_orders.csv
+\newcommand{\ordRKBrakeLo}{0.97}
+\newcommand{\ordRKBrakeHi}{1.62}
+% Experiment 1 step sizes, from src/config.py (EXP1_STEPS)
+\newcommand{\hExpOneCoarse}{0.8}
+\newcommand{\hExpOneFine}{0.025}
+% Heun brake-stop, smallest and largest order over the four finest step pairs, from tables/exp1_orders.csv
+\newcommand{\ordHeunBrakeLo}{1.88}
+\newcommand{\ordHeunBrakeHi}{1.97}
+
+% ---------------- Model and setup, from src/config.py ----------------
+% IDM parameter set BASELINE
+\newcommand{\pVzero}{30}      % desired speed v0 [m/s]
+\newcommand{\pT}{1.5}         % desired time gap T [s]
+\newcommand{\pA}{1.0}         % maximum acceleration a [m/s^2]
+\newcommand{\pB}{1.5}         % comfortable deceleration b [m/s^2]
+\newcommand{\pSzero}{2}       % standstill gap s0 [m]
+\newcommand{\pL}{5}           % vehicle length L [m]
+% platoon and time (N, T_END, DT_OBS)
+\newcommand{\Nfollow}{50}
+\newcommand{\Tend}{120}
+\newcommand{\dtObs}{0.8}
+% reference step H_REF: DT_OBS/1024 (smooth), DT_OBS/8192 (brake-stop)
+\newcommand{\hrefSmooth}{0.8/1024}
+\newcommand{\hrefBrake}{0.8/8192}
+% leaders (LEADERS)
+\newcommand{\vCruise}{15}     % cruise speed [m/s]
+\newcommand{\dipA}{5}         % smooth: depth of the speed dip [m/s]
+\newcommand{\bLead}{2}        % brake-stop: leader braking [m/s^2]
+\newcommand{\tStand}{20}      % brake-stop: time standing still [s]
+\newcommand{\aLead}{1.5}      % brake-stop: leader restart acceleration [m/s^2]
+% Exp 3 steps (EXP3_STEPS) and Exp 3a speeds and nudge (EXP3A)
+\newcommand{\hExpThreeLo}{0.2}
+\newcommand{\hExpThreeHi}{2.4}
+\newcommand{\vTestList}{1, 2, 5, 10, 15}
+\newcommand{\nudge}{0.01}
+% Newton settings (NEWTON)
+\newcommand{\newtonTol}{10^{-10}}
+\newcommand{\newtonMaxit}{20}
+
+% ---------------- Reference check ----------------
+% results/exp1/reference_check.csv (ref_diff = |ref(h_ref) - ref(h_ref/2)|, ratio = min E_v / ref_diff, pass if >= 100)
+\newcommand{\refDiffSmooth}{8.3\times10^{-12}}
+\newcommand{\refMinSmooth}{5.5\times10^{-11}}
+\newcommand{\refRatioSmooth}{6.6}
+\newcommand{\refDiffBrake}{5.6\times10^{-8}}
+\newcommand{\refMinBrake}{6.3\times10^{-6}}
+\newcommand{\refRatioBrake}{113}
+% next-smallest smooth error (RK4, h = 0.05 s), from results/exp1/summary.csv
+\newcommand{\refNextSmooth}{8.8\times10^{-10}}
+% results/exp3b/reference_check.csv
+\newcommand{\refMinThreeB}{0.044}
+\newcommand{\refRatioThreeB}{7.8\times10^{5}}
+
+% ---------------- Stability predictions (T = 1.5 s) ----------------
+% tables/exp3b_predicted_vs_observed.csv (smallest h_max over speeds, at v_eq = 0.25 m/s)
+\newcommand{\hmaxEulerStand}{1.60}
+\newcommand{\hmaxBallStand}{1.48}
+% tables/exp3b_euler_approx.csv: T + v/(2 sqrt(ab)) while eigenvalues are complex (v_eq <= 11.25 m/s), worst rel. diff
+\newcommand{\vComplexMax}{11.25}
+\newcommand{\approxErr}{2.1}
+% tables/exp3a_limits.csv (T = 1.5 s only): largest |observed - predicted| / predicted, 10 cases
+\newcommand{\cutinErr}{0.17}
+\newcommand{\cutinCases}{10}
+% results/exp3a/be_decay.csv (T = 1.5 s only): backward Euler runs, and how many faded
+\newcommand{\beRuns}{25}
+\newcommand{\beFaded}{25}
+% same file, v_eq = 15 m/s, h = 10 x forward Euler's limit: per-step decay factor of the nudge
+\newcommand{\beBigH}{46.9}
+\newcommand{\beFacObs}{0.110}
+\newcommand{\beFacPred}{0.109}
+\newcommand{\beFacExact}{2.9\times10^{-4}}
+
+% ---------------- Experiment 3b (T = 1.5 s), from tables/exp3b_robustness.csv ----------------
+\newcommand{\gapRef}{1.96}         % reference smallest gap [m] (results/exp3b/reference_check.csv)
+\newcommand{\gapCrash}{-10.7}      % smallest gap at h = 2.4 s, forward Euler and ballistic [m]
+\newcommand{\gapOneSix}{1.30}      % smallest gap at h = 1.6 s, forward Euler and ballistic [m]
+\newcommand{\gapBEmin}{1.97}       % backward Euler smallest gap, lowest over all h [m]
+\newcommand{\EvEulerOneTwo}{3.08}  % forward Euler E_v at h = 1.2 s [m/s]
+\newcommand{\EvEulerZeroEight}{0.91} % forward Euler E_v at h = 0.8 s [m/s]
+\newcommand{\hSafeMax}{1.6}        % largest tested h with no collision, forward Euler and ballistic [s]
+\newcommand{\hAccBreak}{1.2}       % step where forward Euler's E_v jumps (0.91 -> 3.08 m/s) [s]
+\newcommand{\newtonItLo}{2.3}      % backward Euler Newton iterations per follower per step, h = 0.2 s
+\newcommand{\newtonItHi}{3.6}      % same, h = 2.4 s
+
+% ---------------- Links ----------------
+\newcommand{\repoURL}{https://github.com/Kelo2000/CarFollowing_Integration}  % from git remote; edit if it moves

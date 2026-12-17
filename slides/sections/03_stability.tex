@@ -1,0 +1,258 @@
+\section{Stability}
+
+% --- Slide A: Stability: the question ---
+\begin{frame}{Stability: the question}
+  \alert{Equilibrium:} leader vehicle at constant speed $\veq$; follower at speed $\veq$,
+  gap $\seq$, \ $\dv = 0$ \ $\Rightarrow$ \ acceleration $f(\seq,\veq,0) = 0$.
+  Nothing changes.
+  \vspace{0.3cm}
+  \begin{itemize}
+    \item \alert{Nudge:} a car cuts in, so the gap is suddenly $\seq - \delta$.
+    \item \alert{Question:} does the follower return to equilibrium (the nudge fades),
+          or does the nudge grow?
+    \item If the exact model damps it at that step h. Does the \alert{simulation} with step $\h$?
+  \end{itemize}
+  \vspace{0.2cm}
+  \begin{block}{Goal}
+    Find the largest step $\hmax$ for which the simulation still damps a small nudge.
+  \end{block}
+\end{frame}
+
+% --- Slide B: Plan ---
+\begin{frame}{How to Measure Stability}
+  \begin{enumerate}
+    \item \alert{Predict} $\hmax$ from the equations for explicit vs implicit methods\\
+    \item \alert{Test} in a simple setting: the cut-in test (Experiment 2).
+  \end{enumerate}
+  \vspace{0.3cm}
+  % \begin{block}{Note}
+  %   Stable $\neq$ accurate: a run can damp the nudge and still be far from the exact answer.
+  % \end{block}
+\end{frame}
+
+% --- Slide C: Step 1: equations for the nudge ---
+\begin{frame}{How fast does the nudge change?}
+  Every method advances the state using its \alert{rate of change}
+  ($x' = v$, \ $v' = f$). So we need the rates of the deviations:
+  \[
+    y = s - \seq \ \ (\text{gap deviation}), \qquad u = v - \veq \ \ (\text{speed deviation}), \qquad \dv = v - \veq = u .
+  \]
+  \vspace{-0.2cm}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \textbf{Gap:} the leader stays at $\veq$
+      \[ y' = s' = \veq - (\veq + u)=-u \]
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{Speed:} $u' = v'$ = the IDM acceleration
+      \[ u' = f\bigl(\seq + y,\ \veq + u,\ u\bigr) \]
+    \end{column}
+  \end{columns}
+  \vspace{0.2cm}
+  \begin{block}{Still exact}
+    But $f$ (the IDM) is nonlinear in $y$ and $u$, so we approximate it for a small nudge.
+  \end{block}
+\end{frame}
+
+% --- linearize -> J ---
+\begin{frame}{Linearize $\rightarrow$ the Jacobian $J$}
+  Small nudge: Taylor-expand $f$ around equilibrium:
+  \[
+    f \approx \underbrace{f(\seq,\veq,0)}_{=\,0} + \fs\,y + \fv\,u + \fdv\,u,
+    \qquad g = \fv + \fdv
+  \]
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.44\textwidth}
+       \[ y' = -u \]
+       \[ u' = f_sy+ gu \]
+
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \[
+        \begin{pmatrix} y \\ u \end{pmatrix}' =
+        \underbrace{\begin{pmatrix} 0 & -1 \\ \fs & g \end{pmatrix}}_{J}
+        \begin{pmatrix} y \\ u \end{pmatrix}
+      \]
+    \end{column}
+  \end{columns}
+  \begin{block}{What $J$ is}
+    How fast each deviation changes per unit of each deviation, evaluated at equilibrium:
+    fixed numbers for a given $\veq$.
+  \end{block}
+\end{frame}
+
+% --- Slide E: Step 3: does the model damp the nudge? ---
+% --- Slide E: Using the eigenvalues of J ---
+\begin{frame}{Using the eigenvalues of $J$: does the nudge fade or grow?}
+  A small nudge is a combination of patterns, each evolving like
+  \[
+    e^{\lambda t}, \qquad \lambda = \text{eigenvalue of } J,
+    \qquad |e^{\lambda t}| = e^{\operatorname{Re}(\lambda)\,t}.
+  \]
+  \vspace{-0.1cm}
+  \begin{center}
+  \begin{tabular}{ll}
+    \toprule
+    $\operatorname{Re}\lambda < 0$ & the nudge \alert{fades} (damped) \\
+    $\operatorname{Re}\lambda > 0$ & the nudge \alert{grows} (amplified) \\
+    $\operatorname{Im}\lambda \neq 0$ & it oscillates while fading or growing \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vspace{0.1cm}
+  For the IDM: \ $\lambda^2 - g\lambda + \fs = 0$ \ with \ $\fs > 0,\ g < 0$.
+  \begin{block}{Key result}
+    $\operatorname{Re}\lambda < 0$: the IDM damps every small nudge.
+    A good numerical method must keep this.
+  \end{block}
+\end{frame}
+
+% --- Slide F: Step 4: what one step does to the nudge ---
+\begin{frame}{What one step of each method does to the nudge}
+  Apply each method to $e' = Je$, with $e = (y,u)$; one step is $e^{n+1} = M(\h)\, e^n$:
+  \[
+    \begin{aligned}
+      \text{forward Euler:}  \quad & e(t+\h) = e + \h J e
+          &&= (I + \h J)\, e \\
+      \text{backward Euler:} \quad & e(t+\h) = e + \h J\, e(t+\h)
+          &&= (I - \h J)^{-1} e
+    \end{aligned}
+  \]
+  With $Jq = \lambda q$, the eigenvalues of $M(\h)$ follow directly:
+  \[
+    \mu_{\mathrm{FE}} = 1 + \h\lambda, \qquad \mu_{\mathrm{BE}} = \frac{1}{1 - \h\lambda}
+  \]
+  Solve $\lambda^2 - g\lambda + \fs = 0$ \alert{once} per speed; $\mu$ for every $\h$ follows.
+  \begin{block}{Stability test}
+    Stable iff every $|\mu| < 1$. \ Forward Euler: only for small $\h$.
+    \ Backward Euler: for every $\h$ when $\operatorname{Re}\lambda < 0$ (A-stable [2]).
+  \end{block}
+\end{frame}
+
+% --- Slide 15: Ballistic: redo for every h ---
+\begin{frame}{Ballistic: redo the eigenvalues for every $\h$}
+  The position update adds $\tfrac{1}{2}\h^2 f$, so $M$ is not a function of $J$ alone:
+  \[
+    M(\h) = I + \h J + \frac{\h^2}{2}\begin{pmatrix} -\fs & -g \\ 0 & 0 \end{pmatrix}
+          = \begin{pmatrix} 1 - \frac{\h^2}{2}\fs & -\h - \frac{\h^2}{2} g \\[0.1cm] \h\fs & 1 + \h g \end{pmatrix}
+  \]
+  An eigenvector of $J$ is no longer one of $M$: new characteristic polynomial for each $\h$,
+  \[
+    \mu^2 - \Bigl(2 + \h g - \tfrac{\h^2}{2}\fs\Bigr)\mu + \Bigl(1 + \h g + \tfrac{\h^2}{2}\fs\Bigr) = 0 .
+  \]
+  \begin{block}{No shortcut}
+    For ballistic we compute the eigenvalues of $M(\h)$ directly for each $\h$.
+  \end{block}
+\end{frame}
+
+% --- New slide: How we find h_max ---
+\begin{frame}{How we find $\hmax$}
+  \begin{itemize}
+    \item $J$ depends only on the \alert{IDM parameters} and the
+          \alert{equilibrium speed} $\veq$ (which fixes $\seq$).\\
+          No simulation data and no nudge size are needed.
+    \item For each $\veq$ on a grid, build $J$ once.
+    \item For each method, increase $\h$ and compute the eigenvalues $\mu$ of $M(\h)$:\\
+          the largest $\h$ with every $|\mu| < 1$ is $\hmax(\veq)$
+          (located by bisection).
+  \end{itemize}
+  \vspace{0.3cm}
+  \begin{block}{Result}
+    A predicted step limit for every equilibrium speed, computed from the model alone,
+    before any simulation.
+  \end{block}
+\end{frame}
+
+% --- Predicted step limits (formulas removed) ---
+\begin{frame}{Predicted step limits ($T = \pT$ s)}
+  \centering
+  \includegraphics[width=0.75\textwidth]{exp3b_stability_limits}\\[0.1cm]
+  \textbf{Tightest near standstill: \hmaxEulerStand\ s (forward Euler),
+  \hmaxBallStand\ s (ballistic). Backward Euler: no limit.}
+\end{frame}
+
+% --- Slide 17: Experiment 2: cut-in test (why and setup) ---
+\begin{frame}{Experiment 2: cut-in test}
+  \centering
+  \begin{tikzpicture}[x=1cm,y=1cm]
+    \fill[black!8] (-0.3,-0.3) rectangle (8.1,0.8);
+    \fill[nyuviolet!55,rounded corners=2pt] (0,0) rectangle (1.6,0.45);
+    \node[white] at (0.8,0.22) {follower};
+    \fill[nyuviolet,rounded corners=2pt] (5.4,0) rectangle (7.0,0.45);
+    \node[white] at (6.2,0.22) {leader};
+    \draw[->,thick] (7.2,0.22) -- node[above] {$\veq$} (8.1,0.22);
+    \draw[<->,thick] (1.6,0.65) -- node[above] {$\seq - \delta$} (5.4,0.65);
+  \end{tikzpicture}
+  \vspace{0.3cm}
+
+  \raggedright
+  \begin{itemize}
+      \item \alert{Now simulate:} do the nudges really fade below $\hmax$ and grow above it, for each method?
+    \item \alert{Why:} check the predicted $\hmax$ where the linear theory applies exactly.
+    \item \alert{Setup:} leader at constant $\veq$; a car cuts in $\delta = \nudge$ m too close.
+    \item \alert{Test:} for each $\veq = \vTestList$ m/s, find by bisection the $\h$ where the nudge starts to grow.
+  \end{itemize}
+\end{frame}
+
+% --- Slide 18: Experiment 2: results ---
+\begin{frame}{Experiment 2: results ($T = \pT$ s)}
+  \centering
+  \includegraphics[width=0.8\textwidth]{exp3a_gap_traces}\\[0.1cm]
+  \textbf{Below $\hmax$ the nudge fades; above $\hmax$ it grows.}\\[0.15cm]
+  Observed limit within \alert{\cutinErr\%} of predicted in all \cutinCases\ cases.
+\end{frame}
+
+% --- Slide 18b: Experiment 2: predicted vs observed ---
+\begin{frame}{Experiment 2: predicted vs observed ($T = \pT$ s)}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.46\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=0.72\textheight,keepaspectratio]{exp3a_predicted_vs_observed}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \begin{itemize}
+        \item All \cutinCases\ cases (5 speeds, 2 methods) within \alert{\cutinErr\%} of the prediction.
+        \item Backward Euler: the nudge fades in \beFaded/\beRuns\ runs, up to $10\times$ forward Euler's limit.
+        \item At $\h = \beBigH$ s it shrinks by \beFacObs\ per step (predicted \beFacPred); exact: $\beFacExact$.
+        \item \alert{Stable, not accurate.}
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% --- Experiment 2: stable is not accurate ---
+\begin{frame}{Experiment 2: stable is not accurate ($T = \pT$ s, $\veq = 5$ m/s)}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.6\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{exp3a_accuracy_speed}
+    \end{column}
+    \begin{column}{0.38\textwidth}
+      Reference: a cut-in (gap 1 cm too short) makes the follower brake slightly
+      (dip 1.93 mm/s), the gap reopens, and it is back at equilibrium in about 15 s.
+      \begin{block}{Takeaway}
+        Every run here is stable, but only small steps follow the true response.
+        Explicit methods near their limit exaggerate it; backward Euler at large steps
+        flattens it.
+      \end{block}
+    \end{column}
+  \end{columns}
+  Simplification: one leader, one follower, small nudge; a platoon is future work.
+\end{frame}
+
+% --- Experiment 2: stable is not accurate (numbers) ---
+\begin{frame}{Experiment 2: stable is not accurate (numbers)}
+  \centering
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    Dip / true dip & $\h = 0.2$ s & large $\h$, still stable \\
+    \midrule
+    forward Euler  & 1.05 & 3.5 (too deep) \\
+    ballistic      & 1.03 & 2.6 (too deep) \\
+    backward Euler & 0.95 & 0.24--0.63 (too shallow) \\
+    \bottomrule
+  \end{tabular}
+
+  \medskip
+  large $\h$: $0.9\,\hmax$ for the explicit methods; $0.9$--$5\times$ forward Euler's $\hmax$ for backward Euler.
+\end{frame}

@@ -1,0 +1,11 @@
+profile,method,0.8->0.4,0.4->0.2,0.2->0.1,0.1->0.05,0.05->0.025
+smooth,euler,1.32,1.15,1.07,1.04,1.02
+smooth,ballistic,1.15,1.08,1.04,1.02,1.01
+smooth,heun,1.98,1.99,2.00,2.00,2.00
+smooth,rk4,4.22,4.12,4.06,4.03,4.01
+smooth,backward_euler,0.77,0.87,0.93,0.97,0.98
+brake_stop,euler,1.48,1.10,1.04,1.02,1.01
+brake_stop,ballistic,1.06,1.04,1.02,1.01,1.00
+brake_stop,heun,1.90,1.97,1.88,1.89,1.96
+brake_stop,rk4,2.64,1.58,1.62,0.97,1.30
+brake_stop,backward_euler,0.91,0.95,0.97,0.99,0.99

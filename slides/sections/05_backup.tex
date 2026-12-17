@@ -1,0 +1,18 @@
+\section{Backup}
+
+% --- Slide B1: Safeguarded Newton ---
+\begin{frame}{Backup: safeguarded Newton for backward Euler}
+  Front to back, car $i-1$ is already known. One scalar equation for $w = v_i^{n+1}$:
+  \[
+    G(w) = w - v_i^n - \h f\bigl(x_{i-1}^{n+1} - x_i^n - \h w - L,\; w,\; w - v_{i-1}^{n+1}\bigr) = 0
+  \]
+  \[
+    G'(w) = 1 - \h\bigl(-\h \fs + \fv + \fdv\bigr)
+  \]
+  \begin{itemize}
+    \item Start from the forward Euler prediction; keep a bracket $[w_{lo}, w_{hi}]$ from the sign of $G$.
+    \item Newton step, unless it leaves the bracket: then bisection.
+    \item Stop when $|\Delta w| < \newtonTol$, at most \newtonMaxit\ iterations.
+    \item Experiment 3: \newtonItLo--\newtonItHi\ iterations per car per step.
+  \end{itemize}
+\end{frame}

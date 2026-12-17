@@ -1,0 +1,143 @@
+\section{Setting}
+
+% --- Slide 2a: The time step is a modeling choice ---
+\begin{frame}{The time step is a modeling choice}
+  \setbeamerfont{itemize/enumerate subbody}{size=\normalsize}  % this slide only: sub-bullets at body size
+  \begin{itemize}
+    \item Car-following models are ODEs: one pair $x_i' = v_i$, $v_i' = f(\dots)$ per car.
+    \item Simulators integrate them with a fixed time step $\h$, almost always with explicit schemes [1]. SUMO and AIMSUN use simple Euler for positions [1].
+    \item $\h$ changes behavior, not only accuracy:
+      \begin{itemize}
+        \item Newell's model $=$ the optimal-velocity model integrated with an Euler step, with $\h$ equal to the time gap [1].
+        \item A ballistic step of size $\h$ acts like a driver reaction delay of $\h/2$ [1].
+      \end{itemize}
+  \end{itemize}
+  \vfill
+  \begin{block}{Takeaway}
+    Choosing $\h$ is partly choosing how the simulated drivers behave.
+  \end{block}
+\end{frame}
+
+% --- Slide 2b: Why simulators want large steps and explicit updates ---
+\begin{frame}{Why simulators want large steps and explicit updates}
+  \begin{itemize}
+    \item Large $\h$ is cheaper: city-scale networks, real-time use, many repeated runs.
+    \item Parallel (GPU) simulators update every car at once from the old state: this is an explicit method by construction.
+    \item Implicit methods need each car to wait for the car ahead: sequential.
+  \end{itemize}
+  \vfill
+  \begin{block}{The tension}
+    The methods that parallelize well are exactly the ones with a step-size limit.
+  \end{block}
+\end{frame}
+
+% --- Slide 2c: What [1] did, and what this project adds ---
+\begin{frame}{What [1] did, and what this project adds}
+  [1] Treiber \& Kanagaraj (2015): which explicit method is most accurate for a given computational cost? (steps up to 2.4 s)
+
+  \smallskip
+  {\centering
+    \begin{tabular}{@{}lll@{}}
+      \toprule
+                             & Treiber \& Kanagaraj [1] & This project \\
+      \midrule
+      Accuracy vs.\ cost     & 4 explicit methods       & replicated $+$ backward Euler \\
+      Stability limit on $\h$ & not studied             & predicted and tested \\
+      Implicit alternative   & not studied              & backward Euler \\
+      \bottomrule
+    \end{tabular}\par}
+  \begin{block}{Question}
+    How large can $\h$ be, judged by accuracy (how wrong?) and stability (does it stay physical?), and what does an implicit method buy, at what price?
+  \end{block}
+  Scope: the stability part compares explicit (forward Euler, ballistic) with implicit (backward Euler).
+\end{frame}
+
+% --- Slide 3 (1/2): Car-following model ---
+\begin{frame}{Car-following model: IDM (1/2)}
+  \centering
+  \begin{tikzpicture}[x=1cm,y=1cm]
+    \fill[black!8] (-0.3,-0.3) rectangle (12.3,0.7);
+    % follower i (left), vehicle i-1, leader (right); driving to the right
+    \fill[nyuviolet!55,rounded corners=2pt] (0,0) rectangle (1.6,0.45);
+    \node[white] at (0.8,0.22) {$i$};
+    \fill[nyuviolet!55,rounded corners=2pt] (4.4,0) rectangle (6.0,0.45);
+    \node[white] at (5.2,0.22) {$i-1$};
+    \fill[nyuviolet,rounded corners=2pt] (10.0,0) rectangle (11.6,0.45);
+    \node[white] at (10.8,0.22) {$0$};
+    \node at (8.0,0.22) {$\cdots$};
+    \draw[<->,thick] (1.6,0.6) -- node[above] {gap $s_i$} (4.4,0.6);
+    \node[below] at (10.8,-0.3) {leader (given)};
+    \node[below] at (3.0,-0.3) {followers};
+    \draw[->,thick] (11.8,0.22) -- (12.3,0.22);
+  \end{tikzpicture}
+  \vspace{0.3cm}
+
+  $s_i = x_{i-1} - x_i - L$, \quad $\dv_i = v_i - v_{i-1}$
+  \[
+    f(s,v,\dv) = a\Bigl[1 - \Bigl(\frac{v}{v_0}\Bigr)^{4} - \Bigl(\frac{s^*}{s}\Bigr)^{2}\Bigr],
+    \quad s^* = s_0 + vT + \frac{v\,\dv}{2\sqrt{ab}}
+  \]
+  \[
+    x_i' = v_i, \qquad v_i' = f(s_i, v_i, \dv_i)
+  \]
+\end{frame}
+
+% --- Slide 3 (2/2): Car-following model ---
+\begin{frame}{Car-following model: IDM (2/2)}
+  \begingroup\centering
+    \begin{tabular}{@{}cll@{}}
+      \toprule
+      Symbol & Meaning & Value \\
+      \midrule
+      $v_0$ & desired speed on an empty road & \pVzero\ m/s \\
+      $T$   & desired time gap (seconds of following distance) & \pT\ s \\
+      $a$   & maximum comfortable acceleration & \pA\ m/s$^2$ \\
+      $b$   & comfortable braking & \pB\ m/s$^2$ \\
+      $s_0$ & minimum gap when stopped & \pSzero\ m \\
+      $L$   & vehicle length & \pL\ m \\
+      \bottomrule
+    \end{tabular}\par\endgroup
+  \medskip
+  % IDM repeated in one line next to the heading, so each term below is easy to find
+  \textbf{IDM} \quad $f = a\bigl[1 - (v/v_0)^4 - (s^*/s)^2\bigr], \quad s^* = s_0 + vT + v\,\dv/(2\sqrt{ab})$
+  \begin{itemize}
+    \item $(v/v_0)^4$: the closer you are to your desired speed, the less you accelerate.
+    \item $(s^*/s)^2$: if the actual gap $s$ is smaller than the wanted gap $s^*$, this term is large and you brake.
+    \item The $\dv$ term in $s^*$: when closing in fast, you want a bigger gap, so you brake earlier.
+  \end{itemize}
+\end{frame}
+
+% --- Slide 4 (1/2): Methods: one-slope methods ---
+\begin{frame}{Five time-integration methods (1/2)}
+  Per car, with $f^n = f(s^n, v^n, \dv^n)$:
+  \vspace{0.2cm}
+
+  \alert{forward Euler} (explicit)
+  \[ x^{n+1} = x^n + \h v^n, \qquad v^{n+1} = v^n + \h f^n \]
+  \alert{ballistic} (explicit)
+  \[ x^{n+1} = x^n + \h v^n + \tfrac{\h^2}{2} f^n, \qquad v^{n+1} = v^n + \h f^n \]
+  \alert{backward Euler} (implicit)
+  \[ v^{n+1} = v^n + \h f^{n+1}, \qquad x^{n+1} = x^n + \h v^{n+1} \]
+  \centering
+  \textbf{Explicit: new state from the old one. Implicit: $f^{n+1}$ needs the new state (Newton).}
+\end{frame}
+
+% --- Slide 4 (2/2): Methods: multi-stage methods ---
+\begin{frame}{Five time-integration methods (2/2)}
+  All cars together: $y = (x, v)$, \ $y' = F(t, y)$. The leader is evaluated at each stage time.
+  \vspace{0.2cm}
+
+  \alert{Heun} (explicit, 2 stages)
+  \[
+    k_1 = F(t_n, y^n), \quad k_2 = F(t_n + \h,\, y^n + \h k_1), \qquad
+    y^{n+1} = y^n + \tfrac{\h}{2}(k_1 + k_2)
+  \]
+  \alert{RK4} (explicit, 4 stages)
+  \[
+    \begin{aligned}
+      k_1 &= F(t_n, y^n), & k_2 &= F\bigl(t_n + \tfrac{\h}{2},\, y^n + \tfrac{\h}{2} k_1\bigr), \\
+      k_3 &= F\bigl(t_n + \tfrac{\h}{2},\, y^n + \tfrac{\h}{2} k_2\bigr), & k_4 &= F(t_n + \h,\, y^n + \h k_3), \\
+      y^{n+1} &= y^n + \tfrac{\h}{6}(k_1 + 2k_2 + 2k_3 + k_4)
+    \end{aligned}
+  \]
+\end{frame}

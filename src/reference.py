@@ -1,45 +1,41 @@
-"""Reference ("exact") solution (placeholder, M0).
+"""Reference ("exact") solution: RK4 with a very small step, checked by step halving.
 
-Purpose
--------
-No closed-form solution exists for the platoon, so errors are measured
-against RK4 run with a very small step. The reference error is checked by
-halving that step: the reference must be much more accurate than the
-smallest error measured in the experiments.
+The reference is the RK4 run with step h_ref. A second RK4 run with h_ref/2 estimates its
+error:  ref_diff = max over observation times and followers of |v(h_ref) - v(h_ref/2)| [m/s].
+Experiment 1 checks that ref_diff is at least 100x smaller than the smallest measured error.
 
-What it will contain
---------------------
-- Run ``simulate`` with RK4 and the reference step ``H_REF`` from ``config``.
-- Step-halving check: run again with ``H_REF / 2``, compare at the common
-  observation times, and report the difference as the estimated reference
-  error.
-- Save the reference trajectories and the error estimate to ``results/``.
+Saved file  <results_dir>/exp1/reference_<profile>.npz  with fields
+    t_obs [s] (n_obs,), x [m] (n_obs, N+1), v [m/s] (n_obs, N+1), min_gap [m] and max_v [m/s] (N,) over every step,
+    h_ref [s], ref_diff [m/s],
+    key (text describing every setting used; a saved file is reused only if its key matches).
 
-Inputs / outputs (SI units)
----------------------------
-- inputs: IDM params, leader callable, reference step [s], observation
-  times [s].
-- outputs: reference ``x`` [m], ``v`` [m/s] at observation times, and the
-  estimated reference error [m/s]; saved as ``.npz`` in ``results/``
-  (exact file name and fields fixed in M3).
-
-Dependencies
-------------
-Uses ``simulate`` (CLAUDE.md, section 5).
+Dependencies: simulate.
 """
+import os
 
-# TODO: compute_reference(params, leader, h_ref, t_obs)
-#         takes: IDM params, leader callable, reference step [s], observation times [s]
-#         returns: t_obs, x_ref [m], v_ref [m/s]
-#
-# TODO: estimate_reference_error(params, leader, h_ref, t_obs)
-#         takes: same as compute_reference
-#         returns: estimated reference error [m/s] from comparing h_ref and h_ref/2
-#
-# TODO: save_reference(path, t_obs, x_ref, v_ref, ref_error)
-#         takes: output path in results/, reference arrays and error estimate
-#         returns: nothing; writes one .npz file
-#
-# TODO: load_reference(path)
-#         takes: path to a saved reference .npz
-#         returns: t_obs, x_ref, v_ref, ref_error
+import numpy as np
+
+from src.simulate import simulate
+
+
+def compute_reference(p, leader, n_followers, t_end, dt_obs, h_ref):
+    """Run RK4 at h_ref and h_ref/2; return the h_ref run and the max speed difference between the two."""
+    ref = simulate("rk4", h_ref, p, leader, n_followers, t_end, dt_obs)
+    half = simulate("rk4", h_ref / 2, p, leader, n_followers, t_end, dt_obs)
+    ref_diff = float(np.max(np.abs(ref["v"][:, 1:] - half["v"][:, 1:])))
+    return dict(t_obs=ref["t_obs"], x=ref["x"], v=ref["v"], min_gap=ref["min_gap"], max_v=ref["max_v"], h_ref=h_ref,
+                ref_diff=ref_diff)
+
+
+def get_reference(profile, p, leader, leader_params, n_followers, t_end, dt_obs, h_ref, results_dir, path=None):
+    """Load the saved reference if its settings match, otherwise compute and save it (default path: results/exp1/)."""
+    path = path or os.path.join(results_dir, "exp1", f"reference_{profile}.npz")
+    key = repr((profile, sorted(p.items()), sorted(leader_params.items()), n_followers, t_end, dt_obs, h_ref))
+    if os.path.exists(path):
+        with np.load(path) as d:
+            if str(d["key"]) == key and "max_v" in d.files:  # files saved before max_v existed are recomputed
+                return {k: d[k] for k in ("t_obs", "x", "v", "min_gap", "max_v", "h_ref", "ref_diff")}
+    ref = compute_reference(p, leader, n_followers, t_end, dt_obs, h_ref)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    np.savez(path, key=key, **ref)
+    return ref

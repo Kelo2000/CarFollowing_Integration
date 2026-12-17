@@ -18,10 +18,9 @@ Proposal: `docs/proposal/ProjectProposal_LukeloLuoga.pdf`.
 - Two leader profiles:
   - **Smooth:** speed reduction and recovery, speed stays positive.
   - **Brake-stop:** braking to a stop, then restarting.
-- Three experiments:
+- Two experiments (numbered 1 and 3; Experiment 2 was removed on 2026-12-16):
   - **Exp 1 — convergence and cost:** error vs step size and vs number of acceleration evaluations.
-  - **Exp 2 — traffic behavior:** does numerical error change disturbance amplitude along the platoon and minimum gaps?
-  - **Exp 3 — robustness at large steps:** forward Euler, ballistic, backward Euler on brake-stop, for a baseline and a short time-gap IDM parameter set.
+  - **Exp 3 — stability at large steps:** forward Euler, ballistic, backward Euler in the cut-in test (3a, `exp3a_cutin.py`), baseline IDM parameters (T = 1.5 s) only. The red-light queue (3b) was removed on 2026-12-17.
 - Main source: **[1] Treiber & Kanagaraj (2015)**, *Physica A* 419, 183–195. Background: **[2] Hairer & Wanner**, *Solving ODEs II*.
 - Individual project, 20% of the grade.
 
@@ -46,7 +45,6 @@ Proposal: `docs/proposal/ProjectProposal_LukeloLuoga.pdf`.
 |---|---|
 | Dec 4 | M0–M2 done: setup, IDM, explicit integrators, tests |
 | Dec 8 | M3–M4 done: reference solution, Experiment 1 |
-| Dec 10 | M5 done: Experiment 2 |
 | Dec 15 | M6–M7 done: backward Euler, Experiment 3 |
 | Dec 17 | M8 done: `RUNME.py`, README, fresh-clone test |
 | Finals period | Presentation (date TBD) |
@@ -78,11 +76,12 @@ src/
   simulate.py     platoon time loop, stopping treatment,
                   evaluation counter                        — uses idm, integrators, leaders
   reference.py    fine-step RK4 + step-halving check        — uses simulate
-  metrics.py      speed error, disturbance amplitude, min gap — uses nothing
+  metrics.py      speed error, cost, observed order    — uses nothing
+  plotting.py     shared figure style                       — uses nothing
+  stability.py    linear stability limit h_max (Exp 3)      — uses idm
 experiments/
   exp1_convergence.py   runs and saves results/, makes figures/
-  exp2_traffic.py       reads Exp 1 results (no rerun)
-  exp3_robustness.py
+  exp3a_cutin.py        Exp 3a cut-in test (one follower, constant-speed leader)
 tests/            checks against known answers (pytest)
 results/          saved trajectories and numbers (.npz / .csv), generated
 figures/          vector figures, generated
@@ -107,9 +106,9 @@ RUNME.py          runs every experiment and regenerates every figure and table
 | M2 | Explicit integrators | `integrators.py`, `simulate.py`, `tests/` | constant-braking test matches the exact answer; stopping treatment fixed and documented |
 | M3 | Reference solution | `reference.py` | step-halving shows reference error ≪ smallest measured error |
 | M4 | Experiment 1 | `exp1_convergence.py` | convergence and cost plots for both profiles; observed orders in a table |
-| M5 | Experiment 2 | `exp2_traffic.py` | disturbance-amplitude plot and minimum-gap comparison |
+| M5 | (Experiment 2, removed 2026-12-16) | — | — |
 | M6 | Backward Euler | `integrators.py`, `tests/` | matches explicit methods at small steps; Newton converges and iterations are counted |
-| M7 | Experiment 3 | `exp3_robustness.py` | plots and table for both IDM parameter sets |
+| M7 | Experiment 3 | `exp3a_cutin.py` | predicted vs observed limits; accuracy of the stable runs |
 | M8 | Reproducibility | `RUNME.py`, `README.md`, `requirements.txt` | fresh clone + clean install regenerates every figure |
 | M9 | Final report and talk | `docs/final/` | submitted by Dec 22; whiteboard talk ready |
 | Stretch | Stability-limit analysis; parallel timing | — | only if time allows and Kelo approves |
@@ -121,6 +120,7 @@ RUNME.py          runs every experiment and regenerates every figure and table
    - At the start of a session, and before reporting work as done, run `git fetch`, `git status` and `git log origin/main..HEAD`. Warn about uncommitted changes or local commits not yet on GitHub.
 2. **Work one milestone at a time.** Only implement what was asked for in the current step. Wait for instructions before starting the next part.
 3. **Respect the course's own-work rule.** Do not write code in `src/`, `experiments/`, `tests/` or `RUNME.py`, and do not write text for `docs/final/`, unless Kelo explicitly asks for that specific piece. Explaining, planning, reviewing and debugging help are fine.
+   For M1-M7 and Experiments 1-3, Kelo asked Claude to write src/, experiments/ and tests/, one file at a time, with a walkthrough of each file.
 4. **Keep the project notebook up to date.** `docs/report.md` is updated at the end of **every** stage. A milestone is not done until its section is written. Each finished milestone's section gives:
    - **what the code does**, step by step, and why it was designed that way;
    - the **math** it implements (equations for the method, the update rule, the error metric);
@@ -147,7 +147,11 @@ RUNME.py          runs every experiment and regenerates every figure and table
 ```bash
 conda activate carfollowing              # project environment
 pip install -r requirements.txt          # install pinned dependencies
-python -m pytest tests/                  # run the checks (from M2)
-python -m experiments.exp1_convergence   # run one experiment from the repo root (from M4)
+python -m pytest tests/ -q                       # run the checks
+python -m experiments.exp1_convergence run       # simulate + save (add --quick for a smoke test)
+python -m experiments.exp1_convergence plot      # figures/tables from saved results only
+python -m experiments.exp1_convergence diag      # RK4 brake-stop error vs time (reruns 2 cheap RK4 runs)
+python -m experiments.exp1_convergence diag1     # follower-1 diagnostic, fine reference at every step (~2 min)
+python -m experiments.exp3a_cutin run|plot       # Exp 3a, cut-in test: predicted vs observed step limit
 python RUNME.py                          # regenerate every figure and table (from M8)
 ```
